@@ -76,7 +76,7 @@ export async function dergoKerkese(id: string) {
   return { status: 409, error: "Udhëtimi nuk ekziston ose nuk ka vende të lira." };
 }
 
-export async function pranoKerkese(id: number) {
+export async function pranoKerkese(id: string) {
   const personi = await identiteti();
   if (!personi) return { status: 401, error: "Hyr me GitHub për të pranuar kërkesën." };
   const profili = await siguroProfil(personi.id, personi.emri);
@@ -86,9 +86,6 @@ export async function pranoKerkese(id: number) {
   const result = rows[0] as { rezultati: string; udhetim_id: string | null; vende: number | null } | undefined;
   if (!result || result.rezultati === "ndaluar") return { status: 404, error: "Kërkesa nuk u gjet." };
   if (result.rezultati === "pa_vende") return { status: 409, error: "Nuk ka më vende të lira." };
-  if (result.rezultati === "pranuar") {
-    await sql`INSERT INTO njoftimet (kerkesa_id, udhetar_id, pergjigjja) SELECT id, udhetar_id, 'pranuar' FROM udhetimet_kerkesat WHERE id = ${id} ON CONFLICT DO NOTHING`;
-  }
   return { status: 200, result };
 }
 
@@ -110,10 +107,11 @@ export async function njoftimetEPerdoruesit() {
   const profili = await siguroProfil(personi.id, personi.emri);
   if (!profili) return [];
   const sql = getSql();
-  return sql`SELECT n.id, n.kerkesa_id, n.pergjigjja, n.lexuar_me, u.id AS udhetim_id,
+  return sql`SELECT n.id::TEXT AS id, n.kerkesa_id::TEXT AS kerkesa_id, n.pergjigjja,
+    (n.lexuar_me IS NOT NULL) AS lexuar, u.id AS udhetim_id,
     u.nisja, u.destinacioni, u.ora FROM njoftimet n
     JOIN udhetimet_kerkesat k ON k.id = n.kerkesa_id JOIN udhetimet u ON u.id = k.udhetim_id
-    WHERE n.udhetar_id = ${profili.id} ORDER BY n.krijuar_me DESC`;
+    WHERE n.udhetar_id = ${profili.id} ORDER BY n.krijuar_me DESC LIMIT 100`;
 }
 
 export async function shenoNjoftiminLexuar(id: number) {
