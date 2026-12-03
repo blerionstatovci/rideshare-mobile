@@ -27,33 +27,33 @@ export async function lexoGjendjen(id: string): Promise<GjendjaUdhetimit | null>
   if (!profili) return null;
   const sql = getSql();
   const trips = await sql`
-    SELECT id, nisja, destinacioni, ora, vendtakimi, shoferi, vende, shofer_id
+    SELECT id, nisja, destinacioni, data::TEXT AS data, ora, vendtakimi, shoferi, vende, shofer_id
     FROM udhetimet WHERE id = ${id}
   `;
   const trip = trips[0] as (Udhetim & { shofer_id: string | null }) | undefined;
   const udhetim = trip ? {
     id: trip.id, nisja: trip.nisja, destinacioni: trip.destinacioni,
-    ora: trip.ora, vendtakimi: trip.vendtakimi, shoferi: trip.shoferi, vende: trip.vende,
+    data: trip.data, ora: trip.ora, vendtakimi: trip.vendtakimi, shoferi: trip.shoferi, vende: trip.vende,
   } : undefined;
   if (!udhetim) return null;
 
   const pronar = trip?.shofer_id === profili.id;
   if (profili.roli === "shofer" && pronar) {
     const rows = await sql`
-      SELECT id, udhetar_id AS udhetari, statusi
+      SELECT id::TEXT AS id, udhetar_id AS udhetari, statusi
       FROM udhetimet_kerkesat WHERE udhetim_id = ${id} ORDER BY krijuar_me
     `;
     return { udhetim, kerkesaIme: null, kerkesat: rows as GjendjaUdhetimit["kerkesat"], roli: "shofer", pronar };
   }
   const rows = await sql`
-    SELECT id, statusi FROM udhetimet_kerkesat
+    SELECT id::TEXT AS id, statusi FROM udhetimet_kerkesat
     WHERE udhetim_id = ${id} AND udhetar_id = ${profili.id}
   `;
   return {
     udhetim,
     kerkesaIme: (rows[0] as GjendjaUdhetimit["kerkesaIme"]) ?? null,
     kerkesat: [],
-    roli: "udhetar",
+    roli: profili.roli,
     pronar: false,
   };
 }
@@ -64,15 +64,9 @@ export async function dergoKerkese(id: string) {
   const profili = await siguroProfil(personi.id, personi.emri);
   if (!profili || profili.roli !== "udhetar") return { status: 403, error: "Vetëm udhëtarët mund të kërkojnë vend." };
   const sql = getSql();
-  const rows = await sql`
-    INSERT INTO udhetimet_kerkesat (udhetim_id, udhetar_id)
-    SELECT id, ${profili.id} FROM udhetimet WHERE id = ${id} AND vende > 0
-    ON CONFLICT (udhetim_id, udhetar_id) DO NOTHING
-    RETURNING id, statusi
-  `;
-  if (rows.length) return { status: 201, request: rows[0] };
-  const existing = await sql`SELECT id, statusi FROM udhetimet_kerkesat WHERE udhetim_id = ${id} AND udhetar_id = ${profili.id}`;
-  if (existing.length) return { status: 200, request: existing[0] };
+  const rows = await sql`SELECT * FROM krijo_kerkesen(${id}, ${profili.id})`;
+  const result = rows[0] as { rezultati: string; kerkesa_id: string | null; statusi: string | null } | undefined;
+  if (result?.kerkesa_id) return { status: result.rezultati === "krijuar" ? 201 : 200, request: { id: result.kerkesa_id, statusi: result.statusi } };
   return { status: 409, error: "Udhëtimi nuk ekziston ose nuk ka vende të lira." };
 }
 
@@ -89,7 +83,7 @@ export async function pranoKerkese(id: string) {
   return { status: 200, result };
 }
 
-export async function refuzoKerkese(id: number) {
+export async function refuzoKerkese(id: string) {
   const personi = await identiteti();
   if (!personi) return { status: 401, error: "Hyr me GitHub për të refuzuar kërkesën." };
   const profili = await siguroProfil(personi.id, personi.emri);
@@ -114,11 +108,39 @@ export async function njoftimetEPerdoruesit() {
     WHERE n.udhetar_id = ${profili.id} ORDER BY n.krijuar_me DESC LIMIT 100`;
 }
 
-export async function shenoNjoftiminLexuar(id: number) {
+export async function njoftimetEShoferit() {
+  const personi = await identiteti();
+  if (!personi) return [];
+  const profili = await siguroProfil(personi.id, personi.emri);
+  if (!profili || profili.roli !== "shofer") return [];
+  const sql = getSql();
+  const rows = await sql`SELECT n.id::TEXT AS id, n.lexuar_me IS NOT NULL AS lexuar,
+    k.id::TEXT AS kerkesa_id, k.statusi, u.id AS udhetim_id,
+    u.nisja, u.destinacioni, u.data::TEXT AS data, u.ora, p.emri AS udhetari
+    FROM njoftime_shoferi n
+    JOIN udhetimet_kerkesat k ON k.id = n.kerkesa_id
+    JOIN udhetimet u ON u.id = k.udhetim_id
+    JOIN profilet p ON p.github_id = k.udhetar_id
+    WHERE n.shofer_id = ${profili.id}
+    ORDER BY n.krijuar_me DESC LIMIT 100`;
+  return rows as { id: string; lexuar: boolean; kerkesa_id: string; statusi: string; udhetim_id: string; nisja: string; destinacioni: string; data: string; ora: string; udhetari: string }[];
+}
+
+export async function shenoNjoftiminLexuar(id: string) {
   const personi = await identiteti();
   if (!personi) return;
   const profili = await siguroProfil(personi.id, personi.emri);
   if (!profili) return;
   const sql = getSql();
   await sql`UPDATE njoftimet SET lexuar_me = NOW() WHERE id = ${id} AND udhetar_id = ${profili.id} AND lexuar_me IS NULL`;
+}
+
+export async function shenoNjoftiminEShoferitLexuar(id: string) {
+  const personi = await identiteti();
+  if (!personi) return;
+  const profili = await siguroProfil(personi.id, personi.emri);
+  if (!profili) return;
+  const sql = getSql();
+  await sql`UPDATE njoftime_shoferi SET lexuar_me = NOW()
+    WHERE id = ${id} AND shofer_id = ${profili.id} AND lexuar_me IS NULL`;
 }

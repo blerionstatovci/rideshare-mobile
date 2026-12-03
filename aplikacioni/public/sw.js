@@ -1,4 +1,4 @@
-const CACHE = "rideshare-public-v1";
+const CACHE = "rideshare-public-v2";
 const API = "/api/udhetimet";
 const SHELL = [
   "/offline.html",

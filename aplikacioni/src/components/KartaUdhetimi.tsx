@@ -8,7 +8,7 @@ export function KartaUdhetimi({ udhetim }: { udhetim: Udhetim }) {
   return (
     <article className="trip-card">
       <div className="trip-card__topline">
-        <span className="trip-card__number">0{udhetim.id}</span>
+        <span className="trip-card__number">{udhetim.id.slice(0, 8)}</span>
         <span
           className={
             kaVende ? "availability" : "availability availability--closed"
@@ -31,6 +31,7 @@ export function KartaUdhetimi({ udhetim }: { udhetim: Udhetim }) {
         </div>
       </div>
       <div className="trip-card__meta">
+        <span>{udhetim.data}</span>
         <span>{udhetim.ora}</span>
         <span>{udhetim.shoferi}</span>
         <span>{udhetim.vendtakimi}</span>

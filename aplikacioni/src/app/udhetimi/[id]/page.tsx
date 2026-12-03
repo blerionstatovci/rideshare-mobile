@@ -49,13 +49,17 @@ export default async function Detajet({
         ← Kthehu te lista
       </Link>
       <div className="detail-header">
-        <p className="kicker">Detajet e udhëtimit · 0{udhetim.id}</p>
+        <p className="kicker">Detajet e udhëtimit · {udhetim.id.slice(0, 8)}</p>
         <h1>
           {udhetim.nisja} → {udhetim.destinacioni}
         </h1>
       </div>
       <section className="detail-card">
         <div className="detail-grid">
+          <div className="detail-item">
+            <span>Data</span>
+            <strong>{udhetim.data}</strong>
+          </div>
           <div className="detail-item">
             <span>Ora e nisjes</span>
             <strong>{udhetim.ora}</strong>

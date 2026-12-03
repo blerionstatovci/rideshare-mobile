@@ -60,3 +60,50 @@ export async function ndryshoOren(id: string, ora: string) {
 
   return rows.length === 1 ? "ruajtur" : "ndaluar";
 }
+
+export async function ndryshoRolin(roli: string) {
+  const profili = await profiliIm();
+  if (!profili) return { status: 401, error: "Hyr me GitHub para se ta zgjedhësh rolin." };
+  if (roli !== "udhetar" && roli !== "shofer") return { status: 400, error: "Zgjedh udhëtar ose shofer." };
+  const sql = getSql();
+  const rows = await sql`
+    UPDATE profilet SET roli = ${roli}
+    WHERE github_id = ${profili.id}
+      AND (${roli} = 'shofer' OR NOT EXISTS (
+        SELECT 1 FROM udhetimet WHERE shofer_id = ${profili.id}
+      ))
+    RETURNING github_id
+  `;
+  if (!rows.length) return { status: 409, error: "Nuk mund ta ndryshosh rolin sa kohë ke udhëtime të publikuara." };
+  return { status: 200, role: roli };
+}
+
+export async function krijoUdhetim(input: {
+  id?: string; nisja: string; destinacioni: string; data: string; ora: string;
+  vendtakimi: string; vende: number;
+}) {
+  const profili = await profiliIm();
+  if (!profili) return { status: 401, error: "Hyr me GitHub para se të publikosh udhëtim." };
+  if (profili.roli !== "shofer") return { status: 403, error: "Zgjedh rolin shofer për të publikuar udhëtim." };
+  const clean = (value: string) => value.trim();
+  const nisja = clean(input.nisja), destinacioni = clean(input.destinacioni), vendtakimi = clean(input.vendtakimi);
+  if (nisja.length < 2 || nisja.length > 100 || destinacioni.length < 2 || destinacioni.length > 100 || vendtakimi.length < 2 || vendtakimi.length > 140 || !/^\d{4}-\d{2}-\d{2}$/.test(input.data) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(input.ora) || !Number.isInteger(input.vende) || input.vende < 1 || input.vende > 8) {
+    return { status: 400, error: "Kontrollo nisjen, destinacionin, datën, orën dhe 1–8 vendet e lira." };
+  }
+  const date = new Date(`${input.data}T00:00:00.000Z`);
+  if (Number.isNaN(date.valueOf()) || date.toISOString().slice(0, 10) !== input.data) return { status: 400, error: "Data nuk është e vlefshme." };
+  const id = input.id ?? crypto.randomUUID();
+  if (!/^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i.test(id)) return { status: 400, error: "ID e udhëtimit nuk është e vlefshme." };
+  const sql = getSql();
+  const rows = await sql`
+    INSERT INTO udhetimet (id, nisja, destinacioni, data, ora, vendtakimi, shoferi, vende, shofer_id)
+    SELECT ${id}, ${nisja}, ${destinacioni}, ${input.data}::DATE, ${input.ora}, ${vendtakimi}, ${profili.emri}, ${input.vende}, ${profili.id}
+    WHERE EXISTS (SELECT 1 FROM profilet WHERE github_id = ${profili.id} AND roli = 'shofer')
+    ON CONFLICT (id) DO NOTHING
+    RETURNING id
+  `;
+  if (rows.length) return { status: 201, id };
+  const existing = await sql`SELECT id FROM udhetimet WHERE id = ${id} AND shofer_id = ${profili.id}`;
+  if (existing.length) return { status: 200, id };
+  return { status: 403, error: "Vetëm shoferi mund të publikojë udhëtim." };
+}

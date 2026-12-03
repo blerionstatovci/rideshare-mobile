@@ -468,6 +468,17 @@ a {
   color: var(--ink);
   background: white;
 }
+.driver-form input:not([type="hidden"]),
+.role-picker select {
+  min-height: 42px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  color: var(--ink);
+  background: white;
+}
+.role-picker { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin: 18px 0; }
+.role-picker p { flex-basis: 100%; margin: 0; }
 .driver-form .action {
   width: fit-content;
 }

@@ -41,10 +41,7 @@ export default async function Home() {
       <p>
         <Hyrja brenda={false} />
       </p>
-      <p className="footer-note">
-        Hyrja me GitHub hap profilin dhe panelin; kërkesën demonstruese mund ta
-        provosh edhe pa hyrë.
-      </p>
+      <p><Link className="action action--secondary" href="/panel">Paneli im · zgjidh rolin ose publiko udhëtim</Link> <Link href="/njoftimet">Njoftimet</Link></p>
 
       <section className="section-heading" aria-labelledby="trip-list-heading">
         <div>
@@ -65,7 +62,7 @@ export default async function Home() {
       )}
 
       <footer className="footer-note">
-        MVP demonstrim · Të dhëna fiktive · Pa rezervim real
+        Kërkesat ruhen në server; vendi konfirmohet vetëm pas pranimit nga shoferi.
       </footer>
     </main>
   );

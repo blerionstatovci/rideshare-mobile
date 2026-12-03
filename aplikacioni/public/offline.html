@@ -3,144 +3,47 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>RideShare · Lista e ruajtur</title>
+    <meta name="theme-color" content="#176b68" />
+    <title>RideShare · Pa internet</title>
     <style>
-      body {
-        margin: 0;
-        background: #0b101b;
-        color: #edf2ff;
-        font: 18px/1.6 system-ui, sans-serif;
-      }
-      main {
-        max-width: 720px;
-        margin: auto;
-        padding: 24px;
-      }
-      h1 {
-        font-size: clamp(28px, 7vw, 42px);
-      }
-      button,
-      a {
-        font: inherit;
-        color: inherit;
-      }
-      button {
-        padding: 12px 18px;
-        border: 2px solid #fda4af;
-        border-radius: 12px;
-        background: #4b1e32;
-        cursor: pointer;
-      }
-      button:disabled {
-        opacity: 0.7;
-        cursor: not-allowed;
-      }
-      a {
-        color: #fda4af;
-      }
-      .trip-card {
-        padding: 18px;
-        margin: 18px 0;
-        border: 1px solid #546078;
-        border-radius: 14px;
-      }
-      .trip-card h2 {
-        font-size: 22px;
-      }
-      #source {
-        padding: 16px;
-        border-left: 4px solid #fda4af;
-        background: #1c2438;
-      }
-      time {
-        overflow-wrap: anywhere;
-      }
-      *:focus-visible {
-        outline: 3px solid #fda4af;
-        outline-offset: 4px;
-      }
+      :root{font:16px/1.5 system-ui,sans-serif;color:#17212b;background:#f4f6f3}*{box-sizing:border-box}body{margin:0}main{max-width:760px;margin:auto;padding:24px 16px 48px}h1{font-size:clamp(30px,8vw,46px);line-height:1.05}h2{font-size:21px}.card,form{padding:18px;margin:14px 0;background:#fff;border:1px solid #d8dfda;border-radius:8px}.card p{margin:6px 0}button,a,input{font:inherit}button,a.action{display:inline-flex;align-items:center;min-height:44px;padding:9px 14px;border:0;border-radius:5px;background:#176b68;color:#fff;font-weight:700;text-decoration:none;cursor:pointer}button:disabled{opacity:.55}button.secondary{background:#e4efeb;color:#0e4d4b}input{display:block;width:100%;min-height:44px;margin:4px 0 12px;padding:8px 10px;border:1px solid #9aa9a1;border-radius:4px;background:#fff}label{font-weight:700;font-size:14px}.route{font-size:20px;font-weight:800}.muted{color:#66737d}.status{padding:12px;background:#e4efeb;border-radius:5px}.status.error{background:#fff0e8;color:#8d3824}.row{display:flex;gap:8px;flex-wrap:wrap}*:focus-visible{outline:3px solid #e3b747;outline-offset:3px}
     </style>
   </head>
   <body>
     <main>
-      <p>RideShare AAB · Lexim publik</p>
-      <h1>Udhëtimet, edhe pa internet</h1>
-      <p id="source" role="status" aria-live="polite">Po lexojmë listën…</p>
-      <p>Ruajtur për herë të fundit: <time id="saved">—</time></p>
-      <button id="refresh" type="button">Rifresko listën</button>
-      <div id="trips"></div>
-      <button id="book" type="button" disabled>
-        Kërko vend · kërkon lidhje dhe server
-      </button>
-      <p>
-        Kjo pamje shërben vetëm për lexim. Vendet dhe orari mund të kenë
-        ndryshuar; asnjë rezervim nuk është konfirmuar.
-      </p>
-      <a href="/">Kthehu te aplikacioni</a>
+      <p><strong>RideShare · AAB</strong></p>
+      <h1>RideShare edhe pa internet</h1>
+      <p id="status" class="status" role="status" aria-live="polite">Po lexoj udhëtimet e ruajtura…</p>
+      <p>Lista offline është kopja e fundit dhe mund të jetë e vjetër. Kërkesat dhe vendimet ruhen si në pritje dhe dërgohen kur rikthehet interneti. Vetëm serveri konfirmon vendin.</p>
+      <div class="row"><button id="refresh" type="button">Rifresko / sinkronizo</button><a class="action" href="/panel">Paneli im</a><a class="action" href="/njoftimet">Njoftimet</a></div>
+      <section><h2>Udhëtimet e ruajtura</h2><div id="trips"></div></section>
+      <form id="trip-form">
+        <h2>Ruaj draft udhëtimi</h2>
+        <p class="muted">Duhet të jesh i kyçur me GitHub dhe të kesh rolin shofer. Drafti dërgohet sapo të kthehet interneti.</p>
+        <label for="from">Nisja</label><input id="from" name="nisja" required minlength="2" maxlength="100" />
+        <label for="to">Destinacioni</label><input id="to" name="destinacioni" required minlength="2" maxlength="100" value="Kolegji AAB" />
+        <label for="date">Data</label><input id="date" name="data" type="date" required />
+        <label for="time">Ora</label><input id="time" name="ora" type="time" required />
+        <label for="meet">Pika e takimit</label><input id="meet" name="vendtakimi" required minlength="2" maxlength="140" />
+        <label for="seats">Vende të lira</label><input id="seats" name="vende" type="number" min="1" max="8" value="1" required />
+        <button type="submit">Ruaj draftin</button>
+      </form>
+      <section class="card"><h2>Veprimet në pritje</h2><div id="queue">Nuk ka veprime në pritje.</div></section>
+      <p><a href="/">Kthehu te RideShare</a> · <a href="/api/auth/signin?callbackUrl=/offline.html">Hyr me GitHub</a></p>
     </main>
     <script>
-      const source = document.querySelector("#source");
-      const list = document.querySelector("#trips");
-      const refresh = document.querySelector("#refresh");
-
-      async function load() {
-        refresh.disabled = true;
-        source.textContent = "Po kërkojmë listën…";
-
-        try {
-          const response = await fetch("/api/udhetimet", {
-            cache: "no-store",
-          });
-          const data = await response.json();
-
-          if (!response.ok || !Array.isArray(data.trips)) {
-            throw new Error("no_snapshot");
-          }
-
-          list.replaceChildren();
-          for (const trip of data.trips) {
-            const card = document.createElement("article");
-            card.className = "trip-card";
-
-            const title = document.createElement("h2");
-            title.textContent = trip.nisja + " → " + trip.destinacioni;
-
-            const details = document.createElement("p");
-            details.textContent =
-              "Ora: " + trip.ora + " · Vende në këtë kopje: " + trip.vende;
-
-            card.append(title, details);
-            list.append(card);
-          }
-
-          const saved = response.headers.get("x-rideshare-saved-at");
-          document.querySelector("#saved").textContent = saved
-            ? new Date(saved).toLocaleString("sq-AL")
-            : "Lexuar drejtpërdrejt; kopja ende nuk u ruajt.";
-
-          source.textContent =
-            response.headers.get("x-rideshare-source") === "cache"
-              ? "Lista e fundit e ruajtur · Mund të jetë vjetruar. Serveri nuk u arrit."
-              : "Lista erdhi nga serveri. Lexo sërish para çdo veprimi.";
-        } catch {
-          source.textContent = list.children.length
-            ? "Lidhja dështoi. Lista në ekran është e mëparshme; nuk ka konfirmim të ri."
-            : "Ende nuk ka listë të ruajtur. Hape aplikacionin me internet dhe provo përsëri.";
-        } finally {
-          refresh.disabled = false;
-        }
-      }
-
-      refresh.addEventListener("click", load);
-      window.addEventListener("offline", () => {
-        source.textContent =
-          "Lidhja duket e ndërprerë. Lista e shfaqur mund të jetë e vjetër.";
-      });
-      window.addEventListener("online", () => {
-        source.textContent =
-          "Rrjeti duket i lidhur. Shtyp Rifresko listën për ta pyetur serverin.";
-      });
-      load();
+      const ACTIONS="rideshare-offline-actions-v1";
+      const statusNode=document.querySelector("#status");
+      const list=document.querySelector("#trips");
+      const queueNode=document.querySelector("#queue");
+      const today=new Date(); document.querySelector("#date").value=new Date(today.getTime()-today.getTimezoneOffset()*60000).toISOString().slice(0,10);
+      function readQueue(){let actions=[],drafts=[];try{actions=JSON.parse(localStorage.getItem(ACTIONS)||"[]")}catch{}try{drafts=JSON.parse(localStorage.getItem("rideshare-trip-drafts-v1")||"[]")}catch{}for(const draft of drafts){if(!actions.some(item=>item.body?.id===draft.id))actions.push({path:"/api/udhetimet/create",label:"Publiko udhëtimin "+draft.nisja+" → "+draft.destinacioni,body:draft})}if(drafts.length){localStorage.setItem(ACTIONS,JSON.stringify(actions));localStorage.removeItem("rideshare-trip-drafts-v1")}return actions}
+      function drawQueue(){const q=readQueue();queueNode.replaceChildren();if(!q.length){queueNode.textContent="Nuk ka veprime në pritje.";return}for(const item of q){const p=document.createElement("p");p.textContent=(item.label||item.path)+" · Pret lidhjen me serverin";queueNode.append(p)}}
+      async function flush(){if(!navigator.onLine){statusNode.textContent="Pa internet. Veprimet ruhen në këtë pajisje.";drawQueue();return}let q=readQueue(),left=[],results=[];for(const item of q){try{const response=await fetch(item.path,{method:"POST",credentials:"same-origin",headers:item.body?{"Content-Type":"application/json"}:{},body:item.body?JSON.stringify(item.body):undefined,cache:"no-store"});if(response.ok){results.push("U sinkronizua: "+item.label)}else if(response.status===401){left.push(item);results.push("Hyr me GitHub që të dërgohen veprimet në pritje.")}else if(response.status>=500){left.push(item)}else{const data=await response.json().catch(()=>({}));results.push((item.label||"Veprimi")+": "+(data.error||"nuk u krye"))}}catch{left.push(item)}}localStorage.setItem(ACTIONS,JSON.stringify(left));drawQueue();if(results.length){statusNode.textContent=results.join(" · ");statusNode.className="status"}if(left.length){statusNode.textContent+=" · "+left.length+" veprim(e) presin lidhjen ose hyrjen."}if(navigator.onLine){await loadTrips()}}
+      async function enqueue(item){const q=readQueue();if(!q.some(x=>x.path===item.path&&x.body?.id===item.body?.id)){q.push(item);localStorage.setItem(ACTIONS,JSON.stringify(q))}drawQueue();statusNode.textContent="U ruajt në këtë pajisje. Ende nuk është konfirmuar nga serveri.";if(navigator.onLine)await flush()}
+      async function loadTrips(){try{const response=await fetch("/api/udhetimet",{cache:"no-store"});const data=await response.json();if(!response.ok||!Array.isArray(data.trips))throw new Error();list.replaceChildren();for(const trip of data.trips){const card=document.createElement("article");card.className="card";const title=document.createElement("p");title.className="route";title.textContent=trip.nisja+" → "+trip.destinacioni;const detail=document.createElement("p");detail.textContent=(trip.data||"")+" · "+trip.ora+" · "+trip.vende+" vende · "+trip.shoferi;card.append(title,detail);const actions=document.createElement("div");actions.className="row";const link=document.createElement("a");link.className="action";link.href="/udhetimi/"+encodeURIComponent(trip.id);link.textContent="Detajet";actions.append(link);if(Number(trip.vende)>0){const ask=document.createElement("button");ask.className="secondary";ask.textContent="Kërko vend";ask.addEventListener("click",()=>enqueue({path:"/api/udhetimet/"+encodeURIComponent(trip.id)+"/kerkesat",label:"Kërkesë për "+trip.nisja+" → "+trip.destinacioni}));actions.append(ask)}card.append(actions);list.append(card)}statusNode.textContent=response.headers.get("x-rideshare-source")==="cache"?"Po shfaqet kopja e fundit e ruajtur; vendet mund të kenë ndryshuar.":"Lista u lexua nga serveri."}catch{statusNode.textContent=list.children.length?"Lidhja dështoi. Lista e shfaqur mund të jetë e vjetër.":"Nuk ka listë të ruajtur. Hape aplikacionin një herë me internet."}}
+      document.querySelector("#trip-form").addEventListener("submit",async event=>{event.preventDefault();const form=new FormData(event.currentTarget);const body={id:crypto.randomUUID(),nisja:String(form.get("nisja")),destinacioni:String(form.get("destinacioni")),data:String(form.get("data")),ora:String(form.get("ora")),vendtakimi:String(form.get("vendtakimi")),vende:Number(form.get("vende"))};await enqueue({path:"/api/udhetimet/create",label:"Publiko udhëtimin "+body.nisja+" → "+body.destinacioni,body});event.currentTarget.reset();document.querySelector("#to").value="Kolegji AAB";document.querySelector("#seats").value="1";document.querySelector("#date").value=new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10)});
+      document.querySelector("#refresh").addEventListener("click",flush);window.addEventListener("online",flush);window.addEventListener("offline",()=>{statusNode.textContent="Pa internet. Lista mund të jetë e vjetër; veprimet ruhen lokalisht."});drawQueue();void loadTrips();void flush();
     </script>
   </body>
 </html>

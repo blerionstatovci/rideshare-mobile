@@ -15,6 +15,6 @@ export default async function HapNjoftimin({ params }: { params: Promise<{ id: s
   const sql = getSql();
   const rows = await sql`SELECT k.udhetim_id FROM njoftimet n JOIN udhetimet_kerkesat k ON k.id=n.kerkesa_id WHERE n.id=${id} AND n.udhetar_id=${userId}`;
   if (!rows.length) notFound();
-  await shenoNjoftiminLexuar(Number(id));
+  await shenoNjoftiminLexuar(id);
   redirect(`/udhetimi/${rows[0].udhetim_id}`);
 }
