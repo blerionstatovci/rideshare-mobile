@@ -6,13 +6,14 @@ export async function GET() {
   try {
     const rows = await lexoUdhetimet();
     const trips = rows.map(
-      ({ id, nisja, destinacioni, data, ora, vendtakimi, vende }) => ({
+      ({ id, nisja, destinacioni, data, ora, vendtakimi, shoferi, vende }) => ({
         id,
         nisja,
         destinacioni,
         data,
         ora,
         vendtakimi,
+        shoferi,
         vende,
       }),
     );
