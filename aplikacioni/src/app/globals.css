@@ -2,7 +2,7 @@
 
 :root {
   --ink: #17212b;
-  --muted: #66737d;
+  --muted: #5f6b75;
   --paper: #f4f6f3;
   --card: #ffffff;
   --line: #d8dfda;
@@ -264,7 +264,7 @@ a {
 }
 .footer-note {
   margin-top: 30px;
-  color: #8a9690;
+  color: var(--muted);
   font-size: 12px;
   text-align: center;
 }

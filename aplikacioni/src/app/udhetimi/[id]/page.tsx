@@ -74,10 +74,19 @@ export default async function Detajet({
           </div>
         </div>
         <Vendtakimi vendtakimiFillestar={udhetim.vendtakimi} />
-        <PreferuariUdhetimit
-          udhetimId={udhetim.id}
-          pershkrimi={`${udhetim.nisja} – ${udhetim.destinacioni}`}
-        />
+        {perdoruesi ? (
+          <PreferuariUdhetimit
+            udhetimId={udhetim.id}
+            pershkrimi={`${udhetim.nisja} – ${udhetim.destinacioni}`}
+          />
+        ) : (
+          <Link
+            className="action action--favorite"
+            href={`/api/auth/signin?callbackUrl=${encodeURIComponent(`/udhetimi/${udhetim.id}`)}`}
+          >
+            Hyr për të ruajtur
+          </Link>
+        )}
       </section>
       {gjendja ? <GjendjaUdhetimitLive udhetimId={id} fillimi={gjendja} hyrNe={perdoruesi ? "" : "/api/auth/signin"} /> : (
         <section className="detail-card">

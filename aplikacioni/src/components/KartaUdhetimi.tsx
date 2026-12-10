@@ -1,9 +1,13 @@
-import Link from "next/link";
-
 import { PreferuariUdhetimit } from "@/components/PreferuariUdhetimit";
 import type { Udhetim } from "@/lib/udhetimet";
 
-export function KartaUdhetimi({ udhetim }: { udhetim: Udhetim }) {
+export function KartaUdhetimi({
+  udhetim,
+  autentikuar,
+}: {
+  udhetim: Udhetim;
+  autentikuar: boolean;
+}) {
   const kaVende = udhetim.vende > 0;
   return (
     <article className="trip-card">
@@ -38,21 +42,30 @@ export function KartaUdhetimi({ udhetim }: { udhetim: Udhetim }) {
       </div>
       <div className="trip-card__actions">
         {kaVende ? (
-          <Link
+          <a
             className="action action--secondary"
             href={`/udhetimi/${udhetim.id}`}
           >
             Shiko detajet <span aria-hidden="true">↗</span>
-          </Link>
+          </a>
         ) : (
           <button className="action action--disabled" disabled>
             Nuk ka vende të lira
           </button>
         )}
-        <PreferuariUdhetimit
-          udhetimId={udhetim.id}
-          pershkrimi={`${udhetim.nisja} – ${udhetim.destinacioni}`}
-        />
+        {autentikuar ? (
+          <PreferuariUdhetimit
+            udhetimId={udhetim.id}
+            pershkrimi={`${udhetim.nisja} – ${udhetim.destinacioni}`}
+          />
+        ) : (
+          <a
+            className="action action--favorite"
+            href={`/api/auth/signin?callbackUrl=${encodeURIComponent(`/udhetimi/${udhetim.id}`)}`}
+          >
+            Hyr për të ruajtur
+          </a>
+        )}
       </div>
     </article>
   );
