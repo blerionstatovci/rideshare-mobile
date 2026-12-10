@@ -141,7 +141,7 @@ a {
   gap: 8px 12px;
 }
 .trip-card__number {
-  color: #9da9a5;
+  color: #626e69;
   font-size: 12px;
   font-weight: 800;
   letter-spacing: 1px;
@@ -230,9 +230,13 @@ a {
 }
 .favorite-control {
   display: flex;
+  min-height: 44px;
   align-items: center;
   flex-wrap: wrap;
   gap: 6px 10px;
+}
+.favorite-control .action--favorite {
+  white-space: nowrap;
 }
 .favorite-message {
   flex-basis: 100%;

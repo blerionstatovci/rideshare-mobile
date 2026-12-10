@@ -12,7 +12,12 @@ export default async function Home() {
   let autentikuar = false;
 
   try {
-    udhetimet = await lexoUdhetimet();
+    const [udhetimetElexuara, session] = await Promise.all([
+      lexoUdhetimet(),
+      getServerSession(authOptions).catch(() => null),
+    ]);
+    udhetimet = udhetimetElexuara;
+    autentikuar = Boolean(session?.user?.id);
   } catch {
     return (
       <main className="detail-shell">
@@ -24,13 +29,6 @@ export default async function Home() {
         </a>
       </main>
     );
-  }
-
-  try {
-    const session = await getServerSession(authOptions);
-    autentikuar = Boolean(session?.user?.id);
-  } catch {
-    // Lista e udhëtimeve mbetet e përdorshme edhe nëse sesioni s'lexohet.
   }
 
   return (
