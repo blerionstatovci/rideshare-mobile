@@ -30,6 +30,10 @@ a {
 a {
   color: inherit;
 }
+:where(a, button, input, select, textarea, [tabindex]:not([tabindex="-1"])):focus-visible {
+  outline: 3px solid var(--teal-dark);
+  outline-offset: 3px;
+}
 .pwa-notice {
   width: min(100% - 32px, 860px);
   margin: 0 auto;
@@ -241,7 +245,7 @@ a {
   color: #9b3d34;
 }
 .action--retry {
-  min-height: 36px;
+  min-height: 44px;
   margin-top: 0;
   padding: 6px 2px;
   color: var(--teal-dark);
@@ -463,6 +467,7 @@ a {
   width: min(100%, 180px);
   min-height: 42px;
   padding: 8px 10px;
+  font-size: 16px;
   border: 1px solid var(--line);
   border-radius: 4px;
   color: var(--ink);
@@ -472,6 +477,7 @@ a {
 .role-picker select {
   min-height: 42px;
   padding: 8px 10px;
+  font-size: 16px;
   border: 1px solid var(--line);
   border-radius: 4px;
   color: var(--ink);
