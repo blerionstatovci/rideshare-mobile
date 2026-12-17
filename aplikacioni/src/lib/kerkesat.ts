@@ -78,7 +78,9 @@ export async function pranoKerkese(id: string) {
   const sql = getSql();
   const rows = await sql`SELECT * FROM prano_kerkesen(${id}, ${profili.id})`;
   const result = rows[0] as { rezultati: string; udhetim_id: string | null; vende: number | null } | undefined;
-  if (!result || result.rezultati === "ndaluar") return { status: 404, error: "Kërkesa nuk u gjet." };
+  // Java 14 kërkon që tentativa nga shoferi që s'e zotëron udhëtimin
+  // të raportohet si ndalim autorizimi (403), jo si burim që mungon (404).
+  if (!result || result.rezultati === "ndaluar") return { status: 403, error: "Nuk ke leje ta pranosh këtë kërkesë." };
   if (result.rezultati === "pa_vende") return { status: 409, error: "Nuk ka më vende të lira." };
   return { status: 200, result };
 }
